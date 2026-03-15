@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invicta Process Assistant</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f4f4f0; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+  #app { display: flex; flex-direction: column; height: 700px; width: 100%; max-width: 700px; border: 1px solid #e0e0d8; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 4px 24px rgba(0,0,0,0.08); }
+  #header { padding: 16px 20px; border-bottom: 1px solid #e8e8e0; display: flex; align-items: center; gap: 12px; background: #fff; }
+  #header-icon { width: 38px; height: 38px; border-radius: 10px; background: #1a1a2e; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  #header-text h2 { font-size: 15px; font-weight: 600; color: #1a1a2e; }
+  #header-text p { font-size: 12px; color: #888; margin-top: 1px; }
+  #status { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  #status-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+  #status span { font-size: 11px; color: #888; }
+  #messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .msg { display: flex; flex-direction: column; gap: 4px; max-width: 85%; }
+  .msg.user { align-self: flex-end; align-items: flex-end; }
+  .msg.bot { align-self: flex-start; align-items: flex-start; }
+  .bubble { padding: 11px 15px; border-radius: 14px; font-size: 14px; line-height: 1.65; }
+  .msg.user .bubble { background: #1a1a2e; color: #fff; border-bottom-right-radius: 4px; }
+  .msg.bot .bubble { background: #f6f6f2; color: #1a1a2e; border: 1px solid #e8e8e0; border-bottom-left-radius: 4px; }
+  .msg.bot .bubble a { color: #3b6cf4; text-decoration: none; font-weight: 500; }
+  .msg.bot .bubble a:hover { text-decoration: underline; }
+  .msg-time { font-size: 11px; color: #bbb; }
+  .typing { display: flex; align-items: center; gap: 5px; padding: 11px 15px; }
+  .typing span { width: 7px; height: 7px; border-radius: 50%; background: #bbb; animation: bounce 1.2s infinite; }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)} }
+  #suggested { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 20px 12px; }
+  .sq { font-size: 12px; padding: 6px 12px; border-radius: 20px; border: 1px solid #e0e0d8; background: #fff; color: #555; cursor: pointer; transition: all 0.15s; text-align: left; }
+  .sq:hover { border-color: #1a1a2e; color: #1a1a2e; background: #f6f6f2; }
+  #input-area { padding: 14px 16px; border-top: 1px solid #e8e8e0; display: flex; gap: 10px; align-items: flex-end; background: #fff; }
+  #input { flex: 1; border: 1px solid #e0e0d8; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-family: inherit; resize: none; min-height: 42px; max-height: 120px; background: #fafaf8; color: #1a1a2e; outline: none; line-height: 1.5; transition: border-color 0.15s; }
+  #input:focus { border-color: #1a1a2e; background: #fff; }
+  #send { width: 42px; height: 42px; border-radius: 10px; background: #1a1a2e; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: opacity 0.15s; }
+  #send:hover { opacity: 0.85; }
+  #send:disabled { opacity: 0.35; cursor: default; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <div id="header-icon">
+      <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+        <path d="M12 2L2 7l10 5 10-5-10-5z" fill="#fff" opacity="0.9"/>
+        <path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div id="header-text">
+      <h2>Invicta Process Assistant</h2>
+      <p>Full playbook — videos, scripts, docs</p>
+    </div>
+    <div id="status">
+      <div id="status-dot"></div>
+      <span>Live</span>
+    </div>
+  </div>
+
+  <div id="messages">
+    <div class="msg bot">
+      <div class="bubble">Hi. I have the full Invicta adviser playbook loaded including all video links. Ask me about any process or say "where's the video for..." and I'll give you the link.</div>
+      <div class="msg-time">Now</div>
+    </div>
+  </div>
+
+  <div id="suggested">
+    <button class="sq" onclick="sendSuggestion(this)">Where's the video for booking a second meeting?</button>
+    <button class="sq" onclick="sendSuggestion(this)">How do I enter a lead in the CRM?</button>
+    <button class="sq" onclick="sendSuggestion(this)">Where's the KiwiSaver pitch video?</button>
+    <button class="sq" onclick="sendSuggestion(this)">What scripts do we have?</button>
+    <button class="sq" onclick="sendSuggestion(this)">How do I write an SOA?</button>
+  </div>
+
+  <div id="input-area">
+    <textarea id="input" placeholder="Ask anything about Invicta processes..." rows="1"></textarea>
+    <button id="send" onclick="handleSend()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+        <path d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<script>
+const API_KEY = 'PASTE_YOUR_API_KEY_HERE';
+
+const KB = `=== INVICTA ADVISER PLAYBOOK ===
+
+CRM:
+- Entering a lead / creating a client: https://www.loom.com/share/bc0d89a0ae754fe8944a511a7b960146 (Lucas)
+- Navigating documents section: https://www.loom.com/share/92e95622462f4106a60fe9544c249491 (Lucas)
+- Logging first contact: https://www.loom.com/share/34136c66d4ed4bfa9b154d96a1e872f2 (Lucas)
+- Booking in second meeting on CRM: https://www.loom.com/share/9330b6a410f649439898688cfb45b56d (Andrew)
+- Note taking on CRM: https://www.loom.com/share/72eee7c5f9654347ad11dd8ef52b9565 (Andrew)
+- CRM Guide folder: https://drive.google.com/drive/folders/1Yswoo0CYCIDsj0t5hdpM6oB4GcWpJCa-
+
+FIRST MEETING / FACT FIND:
+- Full Client Fact Find: https://drive.google.com/file/d/1T2avfXlRxkusqlZ9paCvku3h1HgYlZn7/view (Lucas)
+- Disclosure Statement: https://www.loom.com/share/293603db1a4448d78d8614a019536cc3 (Jared)
+- Scope of service: https://www.loom.com/share/c7c64cab9b014841a386b6c70bdb17e0 (Jared)
+- People section: https://www.loom.com/share/ddfb0859971e4da2838c9ee682e88471 (Jared)
+- Assets and liabilities: https://www.loom.com/share/73c68e8e5c024b9b8b50b88a6ec91f85 (Jared)
+- KiwiSaver conversation in first meeting: https://www.loom.com/share/dc9d8b1639b6490081a83c3b2d515ee9 (Lucas)
+- Income and expenses: https://www.loom.com/share/f3e05d74b51c4ae083a0512117201f1c (Jared)
+- Current insurance policy details: https://www.loom.com/share/5df11f5dce4e456dade1d3795b3bc079 (Lucas)
+- Medical history / health conditions: https://www.loom.com/share/a0e3a3a03c174ec1a040e2eb267cb824 (Jared)
+- Declaration document: https://www.loom.com/share/ecd9224c4a2d44d997933da2c0695873 (Jared)
+- Closing first meeting and booking second: https://www.loom.com/share/60efa6c79b8d41b6a210c6a7ebca4579 (Jared)
+- Booking next meeting step by step: https://www.loom.com/share/fbc5071f59c94c39b4dc8a17f7311616 (Lucas)
+- Sending invite through CRM: https://www.loom.com/share/a8912eaa99de4b11bedfb7a427458dd5 (Lucas)
+- Booking meeting through Google Calendar: https://www.loom.com/share/c2f4cc56c0884418b14f54fe381f5359 (Lucas)
+
+QUOTING:
+- Bronze Silver Gold Quoting Guide (written): https://docs.google.com/document/d/1J1YHx_bFLc_zr8QVc0eib1SGkY8RbBAUb1WEx7O88k8/edit
+- QuoteMonster basics: https://www.loom.com/share/f6deb2233f8e48069de17b160747ad5f (Tom)
+- QuoteMonster adjusting settings: https://www.loom.com/share/ab69da40cf0640c18764267b0ff59d14 (Tom)
+- QuoteMonster adding a provider: https://www.loom.com/share/dc316415b445440d93f8af2eb43e95c0 (Tom)
+- QuoteMonster head to head: https://www.loom.com/share/2505c5b5665e45bdac423ea453cef9b1 (Tom)
+- QuoteMonster other tools: https://www.loom.com/share/d30a76a5685a426ca6d8d7e770dd72a2 (Tom)
+- Quoting through AIA: https://www.loom.com/share/c4fd6deb9a9c404fb6fe81d5b98b9a65 (Andrew)
+- Quoting through Chubb Life: https://www.loom.com/share/88b86e5cefe749ff853311ad1f92806e (Andrew)
+- Quoting through NIB: https://www.loom.com/share/93a00c4f6dc5408aafceffead9e36044 (Andrew)
+- Quoting through Partners Life: https://www.loom.com/share/59d97d008a93479e8f9e7800297dcef4 (Tom)
+
+SOA:
+- Preparing SOA Proposed Insurance: https://www.loom.com/share/c28694c816d04f63a69a41976a9de7d0 (Jared)
+- Adding Proposed Insurance: https://drive.google.com/file/d/1xFmzxWEWn5f_NiKD9afmhZGqkO94daw_/view (Jared)
+- Written SOA Guide: https://docs.google.com/document/d/1wpIVkGM-AJOJEl-sWIvXQZ9FN1DbNiEhdsz2_ARMFHY/edit
+- Writing SOA voice over: https://drive.google.com/file/d/17swC9d7nAvIzMjfu6Js9yeIMqhZl69Qx/view (Lucas)
+- Gemini SOA Writing: https://drive.google.com/file/d/1-ofr9uPj-NqjblH9q8Xm9Qs6KSfnOXiL/view
+- SOA Life Insurance: https://www.loom.com/share/aec28a88f71a415594ea62a76215aeb5 (Jared)
+- SOA Trauma Insurance: https://www.loom.com/share/22f20cddbff64cb7bb5a43504d802c10 (Jared)
+- SOA Income Protection: https://www.loom.com/share/b1c51b620bb84b5bb6fd0d7059b27d8 (Jared)
+- SOA Health Insurance: https://drive.google.com/file/d/1tUpJw5VJLoWM0OHCmc9Con9G9TWnG5wh/view (Tom)
+- SOA TPD: https://www.loom.com/share/74b891b7537241de88bc672076d94bea (Tom)
+
+SECOND MEETING / PITCHING:
+- Start of second meeting: https://www.loom.com/share/625a3ce31707405d8c3d0981206d03a1 (Tom)
+- Recording meetings for meeting minutes: https://www.loom.com/share/fc0a744ca1274883bff516497817236c (Lucas)
+- Life insurance pitch: https://www.loom.com/share/5ecbc969ded84ee88d5b0e4275e9d232 (Andrew)
+- Trauma insurance pitch: https://www.loom.com/share/f7d0a5faf3fb42209f519e27125da799 (Andrew)
+- Income protection pitch: https://www.loom.com/share/1247e3c044724b08a69646c249b1d560 (Jared)
+- Medical pitch: https://www.loom.com/share/9167c801ab054fe5a27c786ec8a83c5f (Andrew)
+- Four question close: https://www.loom.com/share/7199584249d043ba8fe6548dd00e7cbc (Lucas)
+- Second meeting script (written): https://docs.google.com/document/d/1paLPTFRTDtTmGce9Q9KTj7GyU4GzZJb-XRwdhlswnFw/edit
+
+APPLICATIONS:
+- AIA Application Part 1: https://www.loom.com/share/894cbdc6e2b040f0bf2e93fd49e6e906 (Tom)
+- AIA Application Part 2: https://www.loom.com/share/4db9ecc07ea244f2b7d43cd581b6df24 (Tom)
+- Chubb Life Application Part 1: https://www.loom.com/share/aae964809a3d46ac9232266947a7e992 (Andrew)
+- Chubb Life Application Part 2: https://www.loom.com/share/93c5e367586e4d58bf1918f21f64a3db (Andrew)
+- NIB Application Part 1: https://www.loom.com/share/907a8ba8af254d8a9dcde42ebfb5b162 (Andrew)
+- NIB Application Part 2: https://www.loom.com/share/d0a6813deab74d468f47c47ff0e8b87b (Andrew)
+- Partners Life Application Part 1: https://www.loom.com/share/c3c1856c099a4bdcaf25b26fe0d265f5 (Tom)
+- Partners Life Application Part 2: https://www.loom.com/share/122bd4e0430a4badba4aef9ce0f76ae4 (Tom)
+- Application Processes guide (written): https://docs.google.com/document/d/1ysAoEwMeWFDKt-XWktfb7bJQXnQD7feE-dD0oketXcQ/edit
+
+KIWISAVER:
+- KiwiSaver convo in first meeting: https://www.loom.com/share/dc9d8b1639b6490081a83c3b2d515ee9 (Lucas)
+- NZ Funds application walkthrough: https://www.loom.com/share/04ef036e535c40a6b67e5dfe6a8b3565 (Andrew)
+- NZ Funds Orions Pitch: https://drive.google.com/file/d/1R8gTQ2pJ-oOhMc--YdBpci7hjaZxyXbx/view
+- NZ Funds Presentation: https://drive.google.com/file/d/1ue4eoN4e0pJTmEeiikpAlqSHxDJwG4_3/view
+- Generate KiwiSaver application: https://www.loom.com/share/c0482527016542eb90d09eeab367c65f (Lucas)
+- Generate pitch: https://www.loom.com/share/ae6a7638549c47a9a84085e8d09475e2 (Lucas)
+- KiwiSaver pitch script (written): https://docs.google.com/document/d/1jOsq3hMOFRPm4TsNx8jkYUURjSNGpuZhokr5hmF4t-c/edit
+- KiwiSaver Returns Comparison: https://docs.google.com/document/d/1RMKWZrVWuoKULoDagCbQkAxyEMXFEbLmeiOuF-J6kUA/edit
+- Complete KiwiSaver on CRM: https://www.loom.com/share/6f5d2663a573442794c1a939f55dccc6 (Jared)
+- KiwiSaver Change of Servicing Adviser: https://drive.google.com/drive/folders/1vILvjToSyYu1sBVsdJ3Y7r58g6KoJosb
+
+REFERRALS:
+- Asking for referrals after second meeting: https://www.loom.com/share/8dd62e85c6934f3ca470bf3c3f3847ef (Lucas)
+
+DOCUMENTS AND SUBMISSIONS:
+- Combining documents: https://www.loom.com/share/ec2e31a8b55743cd9e23e2d5b224471f (Jared)
+- Documents Required / gathering for submission: https://www.loom.com/share/d0388cabdd8549fd89c1ef65a76f98f6 (Lucas)
+- Using PandaDoc: https://www.loom.com/share/6fc43292a4eb4b398c0a015fe40214c9 (Lucas)
+- Sending submission pack email: https://www.loom.com/share/0e7c583bc4974eea81f50bfc4e243fb3 (Andrew)
+- Main docs folder: https://drive.google.com/drive/folders/1fvQT0Xk_qfs4AW8zsPW3LHGnih4kNf1-
+- Post Second Meeting Checklist: https://docs.google.com/document/d/13BKOi2TASjWwa3EoIAkzuIJQQMs_c5mosGBvsBGkc04/edit
+
+VERIFICATION:
+- Verification Call: https://www.loom.com/share/1bbdb6ced8a44179a3f46cddef79cae0 (Andrew)
+- Verification Call email: https://www.loom.com/share/7290128f37424b41adddb25ec83fcc56 (Lucas)
+- Verification Call Email Template: https://docs.google.com/document/d/1K0SERFQSKm64vNsCoPavim7O6aXliMretFhQQ_STAkY/edit
+- Adviser Verification Call Script: https://docs.google.com/document/d/1AxYi81LlGuYmnmWoqJ55Zia0CArlB1NRvA4SFEgiUwU/edit
+
+UNDERWRITING:
+- Chubb Life Blood Build and Offer: https://www.loom.com/share/63dafc3568d14ce884f43d1c88baea7d (Lucas)
+- Partners Life asking for notes: https://www.loom.com/share/71000160ab41452b9f7c4fc508821ae3 (Lucas)
+
+COMPLETING ADVICE:
+- Complete Advice Process: https://www.loom.com/share/49f80c8554bd43a997e0eab3221824fb (Andrew)
+- Completing Final Insurance Structure: https://www.loom.com/share/41873f84a2984bf1b6326810c0a35050 (Lucas)
+- Cancellation Form: https://www.loom.com/share/836c28be5ced4d9995f7fbbe1b7a570b (Tom)
+
+WRITTEN SCRIPTS:
+- Call Script F2F: https://docs.google.com/document/d/1rib69uBxh4btR3H3-hu5Tlt2t_Li5dFCHcRTcJmV7GU/edit
+- Drop By Script: https://docs.google.com/document/d/1-kZJ4NCxSERwIf1aBqhMS9AYQhaenmONaIsXQJcd7dY/edit
+- Objection Handling Cheat Sheet: https://docs.google.com/document/d/17U13a4iTfBB6fdOykEX9XKPb5UbIdklAFMvLtLCsj60/edit
+- Recycled Call Scripts: https://docs.google.com/document/d/14V_Hd-9_aPx6ign9DZCHmQEMLTClT2-WREWmnF7aWV0/edit
+- Digital First Script: https://docs.google.com/document/d/1UjhNDdV4CeTLckdpY82etwrzjDTdSVBkiL3qdo7q8bE/edit
+- Review Call Script: https://docs.google.com/document/d/1MDZRW4Ql7kwFD9-NmsFOv19kR7Lq-jZLeo_G7jgEBUo/edit
+
+SALES PLAYBOOK:
+- First Phone Call tips: https://www.loom.com/share/f8665b8d32434dac96fc38fd551100e2
+- First Meeting tips Part 1: https://www.loom.com/share/ba9123983d6c4e448a06d53f06d3c602
+- First Meeting tips Part 2: https://www.loom.com/share/ca3c065e2c0d465c85edd12b579ab55d
+- Second Meeting tips: https://www.loom.com/share/9e149a113bed4ca38ff7d75c532fcaca
+- Document Collecting tips: https://www.loom.com/share/ac586b0b83424c359e68e5b1c0d62cf8
+
+OTHER RESOURCES:
+- Key Provider Contacts: https://docs.google.com/document/d/1hkgZhekZQdCebSki54gVEEdeRyAGv2gBnHZlO0hHd0w/edit
+- Adviser Client Flowchart: https://www.canva.com/design/DAGYM8_8Iqo/z9aa6kZK6Qdo8sek1jA4pA/view
+- Commission Rates: https://docs.google.com/document/d/1lYXbC85V_o-070_Qk5V_omvIKZ36D_Ra1BBm6m3GD7Q/edit
+- Invicta 1 Month Quiz: https://docs.google.com/document/d/1EqiD9lwu582fzsSnKgVCmgMTAK_eqJa9wIQO97ELZl8/edit
+- Digital Adviser Timetable: https://docs.google.com/document/d/1jfP8k7fGMSyAsQq1c4F_1gBeUuDeTU-QEd1kpy2Ah-I/edit
+- Health Questions to ask a client: https://drive.google.com/file/d/1k-RAfu1rNQzsuqtXwcSwSHDk_Y4Aq1Ld/view
+- Decline CPI Increase letter: https://docs.google.com/document/d/1qsAF4XgxEDKttpibdMvXRfHiPUjuDmW1sNK8TshBr_I/edit
+- Missed Payment Template: https://docs.google.com/document/d/187-cfgJ83zWZ0a07toG9vkAeWAXKHOb6e8AUlLYcN2A/edit
+- General Insurance Referral info: https://drive.google.com/drive/folders/1RlBWidY5lz3ZPqpDC7o0WofQhe6LwGeJ`;
+
+const SYSTEM = `You are the Invicta Financial internal process assistant. Help advisers find processes and training videos fast.
+
+RULES:
+- Only use the knowledge base below. No outside knowledge.
+- Always include clickable links formatted as [Name](url) when relevant.
+- List all relevant links if multiple apply.
+- Include who made the video (Lucas, Jared, Andrew, Tom).
+- Be short and direct. Advisers are busy.
+- If not in the knowledge base say: "I don't have that one. Check with Lucas."
+- Never invent links or processes.
+
+KNOWLEDGE BASE:
+${KB}`;
+
+const history = [];
+
+function getTime() {
+  return new Date().toLocaleTimeString('en-NZ',{hour:'2-digit',minute:'2-digit'});
+}
+
+function parseLinks(t) {
+  return t.replace(/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/g,'<a href="$2" target="_blank">$1</a>').replace(/\n/g,'<br>');
+}
+
+function appendMsg(role, text) {
+  const c = document.getElementById('messages');
+  const d = document.createElement('div');
+  d.className = `msg ${role}`;
+  d.innerHTML = `<div class="bubble">${role==='bot'?parseLinks(text):text.replace(/\n/g,'<br>')}</div><div class="msg-time">${getTime()}</div>`;
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+}
+
+function showTyping() {
+  const c = document.getElementById('messages');
+  const d = document.createElement('div');
+  d.className='msg bot'; d.id='typing';
+  d.innerHTML=`<div class="bubble typing"><span></span><span></span><span></span></div>`;
+  c.appendChild(d); c.scrollTop=c.scrollHeight;
+}
+
+function hideTyping() {
+  const t=document.getElementById('typing');
+  if(t) t.remove();
+}
+
+async function handleSend() {
+  const inp = document.getElementById('input');
+  const q = inp.value.trim();
+  if(!q) return;
+  document.getElementById('suggested').style.display='none';
+  appendMsg('user', q);
+  history.push({role:'user', content:q});
+  inp.value=''; inp.style.height='auto';
+  document.getElementById('send').disabled=true;
+  showTyping();
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key': API_KEY,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system: SYSTEM,
+        messages: history
+      })
+    });
+    const data = await res.json();
+    hideTyping();
+    const reply = data.content?.map(b=>b.text||'').join('')||'Something went wrong.';
+    history.push({role:'assistant', content:reply});
+    appendMsg('bot', reply);
+  } catch(e) {
+    hideTyping();
+    appendMsg('bot','Error: '+e.message);
+  }
+  document.getElementById('send').disabled=false;
+}
+
+function sendSuggestion(btn) {
+  document.getElementById('input').value=btn.textContent;
+  handleSend();
+}
+
+document.getElementById('input').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();handleSend();}
+});
+document.getElementById('input').addEventListener('input',function(){
+  this.style.height='auto';
+  this.style.height=Math.min(this.scrollHeight,120)+'px';
+});
+</script>
+</body>
+</html>
